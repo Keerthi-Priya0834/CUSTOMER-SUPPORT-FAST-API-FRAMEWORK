@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QueryMind AI</title>
+<style>
+  :root {
+    --bg: #f0f0ea;
+    --card: #ffffff;
+    --ink: #0e0f0c;
+    --muted: #6d6e66;
+    --line: #e4e4dc;
+    --soft: #f6f6f1;
+    --lime: #d3f560;
+    --lime-soft: #ecf9bd;
+    --lime-ink: #2f3d00;
+    --dark: #121310;
+    --red-soft: #fde3e1;
+    --red-ink: #a3241b;
+    --amber-soft: #fdf0c4;
+    --shadow: 0 1px 2px rgba(20, 20, 10, .04), 0 8px 24px rgba(20, 20, 10, .05);
+    --sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --serif: "Instrument Serif", "Cambria", Georgia, serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  h1, h2, p { margin: 0; }
+  .ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
+         stroke-linecap: round; stroke-linejoin: round; }
+
+  .app { max-width: 1400px; margin: 0 auto; padding: 16px 20px 40px; }
+  .rise { animation: rise .55s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+  /* Top bar */
+  .top { background: var(--card); border-radius: 24px; box-shadow: var(--shadow); }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+  .top-row + .top-row { border-top: 1px solid var(--line); padding: 8px 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+  .brand .mark { width: 36px; height: 36px; border-radius: 11px; background: var(--ink); color: var(--lime); display: grid; place-items: center; }
+  .brand em { font-family: var(--serif); font-weight: 400; font-size: 20px; color: var(--muted); }
+  .status { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px;
+            padding: 8px 14px; font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #1f9d55; box-shadow: 0 0 0 3px rgba(31, 157, 85, .18); flex: none; }
+  .down .dot { background: #d2382d; box-shadow: 0 0 0 3px rgba(210, 56, 45, .18); }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tabs button { display: flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 999px; font-weight: 550; color: #3d3e38; }
+  .tabs button:hover { background: var(--soft); }
+  .tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .tabs button[aria-pressed="true"] .ico { color: var(--lime); }
+  .hint { color: var(--muted); font-size: 13px; padding-right: 8px; display: flex; align-items: center; gap: 6px; }
+
+  /* Hero */
+  .hero { padding: 30px 4px 22px; }
+  .eyebrow { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; letter-spacing: .1em;
+             text-transform: uppercase; color: var(--muted); }
+  .hero h1 { font-size: clamp(30px, 4vw, 46px); font-weight: 600; letter-spacing: -.035em; line-height: 1.08; margin-top: 12px; }
+  .hero h1 em { font-family: var(--serif); font-weight: 400; letter-spacing: -.01em;
+                background: linear-gradient(var(--lime), var(--lime)) 0 88% / 100% .22em no-repeat; }
+  .hero p { margin-top: 10px; color: var(--muted); max-width: 70ch; }
+
+  /* KPI cards */
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { background: var(--card); border-radius: 24px; box-shadow: var(--shadow); padding: 20px; }
+  .kpi { display: flex; flex-direction: column; gap: 14px; }
+  .kpi.lime { background: linear-gradient(135deg, #e3fa8c, var(--lime) 60%, #c2ea45); box-shadow: inset 0 0 0 1px rgba(60, 80, 0, .14), var(--shadow); }
+  .kpi-head { display: flex; align-items: center; gap: 10px; font-weight: 550; }
+  .badge { width: 34px; height: 34px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); display: grid; place-items: center; flex: none; }
+  .kpi.lime .badge, .dark .badge { background: var(--ink); color: var(--lime); border-color: transparent; }
+  .kpi b { font-size: 34px; font-weight: 650; letter-spacing: -.03em; line-height: 1; }
+  .kpi small { color: var(--muted); font-size: 13px; }
+  .kpi.lime small { color: #4a5a12; }
+
+  /* Panels */
+  .cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; align-items: start; }
+  .stack { display: grid; gap: 14px; }
+  .head { display: flex; align-items: flex-start; gap: 12px; }
+  .head h2 { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+  .head .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .head > :last-child:not(div) { margin-left: auto; }
+  .ghost { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px;
+           font-size: 13px; font-weight: 550; white-space: nowrap; }
+  .ghost:hover { background: var(--soft); }
+
+  /* Chat */
+  .chat { display: flex; flex-direction: column; height: 660px; }
+  .log { flex: 1; overflow-y: auto; margin: 16px -6px 12px; padding: 6px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 82%; padding: 11px 15px; border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+  .msg.user { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 6px; }
+  .msg.bot { align-self: flex-start; background: var(--soft); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .msg.err { align-self: flex-start; background: var(--red-soft); color: var(--red-ink); }
+  .msg .tag { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+              color: var(--muted); margin-bottom: 4px; }
+  .msg.err .tag { color: inherit; }
+  .typing span { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--ink); animation: bounce 1s infinite; }
+  .typing span:nth-child(2) { animation-delay: .15s; } .typing span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 50% { transform: translateY(-4px); opacity: .4; } }
+  .empty { margin: auto; text-align: center; color: var(--muted); max-width: 34ch; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 550; background: var(--card); }
+  .chip:hover { background: var(--lime-soft); border-color: #cfe58a; }
+  .composer { display: flex; gap: 8px; align-items: flex-end; }
+  .field { width: 100%; border: 1px solid var(--line); border-radius: 16px; background: var(--soft); padding: 11px 14px; resize: none; }
+  .field::placeholder { color: #8b8c84; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 11px 18px; font-weight: 600; white-space: nowrap;
+         background: var(--ink); color: #fff; }
+  .btn.lime { background: var(--lime); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(60, 80, 0, .16); }
+  .btn.line { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .btn:hover { filter: brightness(.96); }
+  .btn:disabled { opacity: .5; cursor: wait; }
+
+  .row { display: flex; gap: 8px; margin-top: 14px; }
+  .result { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { border-radius: 14px; padding: 8px 12px; font-weight: 600; border: 1px solid var(--line); background: var(--soft); text-transform: capitalize; }
+  .pill small { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+  .note { margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .note.err { color: var(--red-ink); font-weight: 550; }
+
+  .queue { display: grid; gap: 10px; margin-top: 14px; }
+  .ticket { border-radius: 16px; padding: 14px; background: var(--amber-soft); font-size: 14px; }
+  .ticket.done { background: var(--lime-soft); } .ticket.closed { background: var(--soft); }
+  .ticket q { display: block; font-weight: 600; quotes: none; overflow-wrap: anywhere; }
+  .ticket p { margin-top: 6px; color: #4d4e47; font-size: 13px; }
+  .ticket .row { margin-top: 10px; } .ticket .btn { padding: 7px 13px; font-size: 13px; }
+
+  /* Dark overview card */
+  .dark { background: radial-gradient(120% 90% at 100% 0, #2c3413 0, transparent 55%), var(--dark); color: #fff; }
+  .dark .sub, .dark .note { color: #a4a69a; }
+  .bars { display: grid; gap: 14px; margin-top: 18px; }
+  .bar { display: grid; grid-template-columns: 72px 1fr 26px; align-items: center; gap: 12px; font-size: 14px; }
+  .bar span:last-child { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .track { height: 6px; border-radius: 999px; background: #2e2f29; overflow: hidden; }
+  .fill { height: 100%; width: 0; border-radius: 999px; background: var(--lime); transition: width .5s ease; }
+
+  @media (max-width: 1000px) { .cols { grid-template-columns: 1fr; } .hint { display: none; } }
+  @media (max-width: 640px) {
+    .app { padding: 10px 10px 28px; } .kpis { grid-template-columns: 1fr; } .msg { max-width: 94%; }
+    .tabs button { padding: 8px 11px; } .row, .composer { flex-wrap: wrap; } .row .btn, .composer .btn { flex: 1; justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13.5v1.5M15 13.5v1.5M2 13v3M22 13v3"/><circle cx="12" cy="3.5" r=".6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h13a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 3.5-4 3.5-9.5 4.5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l9.5 9.5-8 8z"/><circle cx="7.5" cy="7.5" r="1.2"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11l2 2 4-4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top rise">
+    <div class="top-row">
+      <div class="brand"><span class="mark"><svg class="ico"><use href="#i-spark"/></svg></span>QueryMind <em>AI</em></div>
+      <div class="status" id="status" role="status"><span class="dot"></span><span id="statusText">Checking API…</span></div>
+    </div>
+    <div class="top-row">
+      <nav class="tabs" id="modes" aria-label="Assistant mode">
+        <button data-mode="agent" aria-pressed="true" title="Checks orders and policy"><svg class="ico"><use href="#i-bot"/></svg>Agent</button>
+        <button data-mode="rag" aria-pressed="false" title="Only from policy documents"><svg class="ico"><use href="#i-book"/></svg>Policy answers</button>
+        <button data-mode="workflow" aria-pressed="false" title="Classifies, then routes"><svg class="ico"><use href="#i-flow"/></svg>Workflow</button>
+        <button data-mode="chat" aria-pressed="false" title="General support reply"><svg class="ico"><use href="#i-chat"/></svg>Free chat</button>
+      </nav>
+      <span class="hint">Assistant mode</span>
+    </div>
+  </header>
+
+  <section class="hero rise" style="--i:1">
+    <div class="eyebrow"><span class="dot" id="heroDot"></span><span id="today"></span></div>
+    <h1>Hi there 👋 How can we help your <em>customers</em> today?</h1>
+    <p>Ask the assistant about orders, refunds and delivery, sort incoming tickets, and approve billing escalations.</p>
+  </section>
+
+  <section class="kpis">
+    <div class="card kpi lime rise" style="--i:2">
+      <div class="kpi-head"><span class="badge"><svg class="ico"><use href="#i-chat"/></svg></span>Questions asked</div>
+      <b id="sMsgs">0</b><small>In this session</small>
+    </div>
+    <div class="card kpi rise" style="--i:3">
+      <div class="kpi-head"><span class="badge"><svg class="ico"><use href="#i-tag"/></svg></span>Tickets classified</div>
+      <b id="sTickets">0</b><small>In this session</small>
+    </div>
+    <div class="card kpi rise" style="--i:4">
+      <div class="kpi-head"><span class="badge"><svg class="ico"><use href="#i-clock"/></svg></span>Awaiting review</div>
+      <b id="sPending">0</b><small>Billing cases paused</small>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section class="card chat rise" style="--i:5">
+      <div class="head">
+        <span class="badge"><svg class="ico"><use href="#i-bot"/></svg></span>
+        <div><h2 id="modeTitle">Support agent</h2><p class="sub" id="modeSub"></p></div>
+        <button class="ghost" id="clear"><svg class="ico"><use href="#i-trash"/></svg>Clear chat</button>
+      </div>
+      <div class="log" id="log" aria-live="polite">
+        <p class="empty" id="empty">Pick a suggestion below or type a customer question to get started.</p>
+      </div>
+      <div class="chips" id="chips"></div>
+      <form class="composer" id="composer">
+        <textarea class="field" id="input" rows="2" placeholder="Type a customer question…" aria-label="Customer question"></textarea>
+        <button class="btn lime" id="send">Send<svg class="ico"><use href="#i-send"/></svg></button>
+      </form>
+    </section>
+
+    <div class="stack">
+      <section class="card dark rise" style="--i:6">
+        <div class="head">
+          <span class="badge"><svg class="ico"><use href="#i-chart"/></svg></span>
+          <div><h2>Ticket overview</h2><p class="sub">Categories seen in this session.</p></div>
+        </div>
+        <div class="bars" id="bars"></div>
+        <p class="note" id="barsNote">Nothing classified yet. Use the classifier, workflow mode or human review.</p>
+      </section>
+
+      <section class="card rise" style="--i:7">
+        <div class="head">
+          <span class="badge"><svg class="ico"><use href="#i-tag"/></svg></span>
+          <div><h2>Ticket classifier</h2><p class="sub">Sort a customer message by category, priority and team.</p></div>
+        </div>
+        <form class="row" id="classifyForm">
+          <input class="field" id="classifyInput" placeholder="e.g. I was charged twice" aria-label="Message to classify">
+          <button class="btn"><svg class="ico"><use href="#i-tag"/></svg>Classify</button>
+        </form>
+        <div class="result" id="classifyOut"></div>
+        <p class="note" id="classifyNote" hidden></p>
+      </section>
+
+      <section class="card rise" style="--i:8">
+        <div class="head">
+          <span class="badge"><svg class="ico"><use href="#i-review"/></svg></span>
+          <div><h2>Human review</h2><p class="sub">Billing cases pause here until you approve or close them.</p></div>
+        </div>
+        <form class="row" id="reviewForm">
+          <input class="field" id="reviewInput" placeholder="e.g. Refund my duplicate charge" aria-label="Case to submit for review">
+          <button class="btn"><svg class="ico"><use href="#i-plus"/></svg>Submit</button>
+        </form>
+        <p class="note" id="reviewNote" hidden></p>
+        <div class="queue" id="queue"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+};
+const icon = (name) => {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "ico");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(NS, "use");
+  use.setAttribute("href", "#i-" + name);
+  svg.append(use);
+  return svg;
+};
+
+const MODES = {
+  agent:    { title: "Support agent",   sub: "Looks up orders and searches policy before answering.", path: "/agent",
+              tips: ["Where is my order A1001?", "Can I get a refund for order A1001?", "Has order A1002 arrived?"] },
+  rag:      { title: "Policy answers",  sub: "Answers only from the refund, delivery and billing policies.", path: "/rag",
+              tips: ["What is the refund window?", "How long does delivery take?", "Can I change my delivery address?"] },
+  workflow: { title: "Support workflow", sub: "Classifies the message, then routes it to the right step.", path: "/workflow",
+              tips: ["My order has not arrived yet", "I want my money back", "I was charged twice"] },
+  chat:     { title: "Free chat",       sub: "A general, empathetic support reply with no tools.", path: "/chat",
+              tips: ["Write an apology for a late delivery", "How do I greet an upset customer?"] },
+};
+const PRIORITY = { low: "var(--lime-soft)", medium: "var(--amber-soft)", high: "var(--red-soft)" };
+
+let mode = "agent";
+const counts = { delivery: 0, refund: 0, billing: 0, other: 0 };
+const stats = { msgs: 0, tickets: 0, pending: 0 };
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const d = data.detail;
+    throw new Error(typeof d === "string" ? d : d ? JSON.stringify(d) : "Request failed (" + res.status + ")");
+  }
+  return data;
+}
+
+function renderStats() {
+  $("sMsgs").textContent = stats.msgs;
+  $("sTickets").textContent = stats.tickets;
+  $("sPending").textContent = stats.pending;
+}
+
+function recordCategory(cat) {
+  if (!(cat in counts)) return;
+  counts[cat]++; stats.tickets++;
+  renderStats(); renderBars();
+}
+
+function renderBars() {
+  const max = Math.max(1, ...Object.values(counts));
+  const bars = $("bars");
+  bars.replaceChildren();
+  for (const [cat, n] of Object.entries(counts)) {
+    const row = el("div", "bar");
+    const track = el("div", "track");
+    const fill = el("div", "fill");
+    fill.style.width = (n / max) * 100 + "%";
+    track.append(fill);
+    row.append(el("span", "", cat[0].toUpperCase() + cat.slice(1)), track, el("span", "", n));
+    bars.append(row);
+  }
+  $("barsNote").hidden = stats.tickets > 0;
+}
+
+/* ---------- Mode switching ---------- */
+function setMode(next) {
+  mode = next;
+  for (const b of $("modes").children) b.setAttribute("aria-pressed", b.dataset.mode === next);
+  $("modeTitle").textContent = MODES[next].title;
+  $("modeSub").textContent = MODES[next].sub;
+  const chips = $("chips");
+  chips.replaceChildren();
+  for (const tip of MODES[next].tips) {
+    const c = el("button", "chip", tip);
+    c.type = "button";
+    c.onclick = () => ask(tip);
+    chips.append(c);
+  }
+}
+$("modes").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) setMode(b.dataset.mode);
+});
+
+/* ---------- Chat ---------- */
+function addMsg(cls, text, tag) {
+  $("empty").hidden = true;
+  const m = el("div", "msg " + cls);
+  if (tag) m.append(el("span", "tag", tag));
+  m.append(document.createTextNode(text));
+  $("log").append(m);
+  $("log").scrollTop = $("log").scrollHeight;
+  return m;
+}
+
+async function ask(question) {
+  question = question.trim();
+  if (!question || $("send").disabled) return;
+  const used = mode;
+  addMsg("user", question);
+  stats.msgs++; renderStats();
+  $("input").value = "";
+  $("send").disabled = true;
+  const wait = el("div", "msg bot typing");
+  wait.append(el("span"), el("span"), el("span"));
+  $("log").append(wait);
+  $("log").scrollTop = $("log").scrollHeight;
+  try {
+    const data = await api(MODES[used].path, { question });
+    wait.remove();
+    if (used === "workflow") {
+      recordCategory(data.category);
+      addMsg("bot", data.response || "No response returned.", "Routed as " + (data.category || "unknown"));
+    } else {
+      addMsg("bot", data.answer || "No answer returned.", MODES[used].title);
+    }
+  } catch (err) {
+    wait.remove();
+    addMsg("err", err.message, "Something went wrong");
+  } finally {
+    $("send").disabled = false;
+    $("input").focus();
+  }
+}
+$("composer").addEventListener("submit", (e) => { e.preventDefault(); ask($("input").value); });
+$("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask($("input").value); }
+});
+$("clear").onclick = () => {
+  $("log").replaceChildren($("empty"));
+  $("empty").hidden = false;
+};
+
+/* ---------- Classifier ---------- */
+function note(id, text, isErr) {
+  const n = $(id);
+  n.hidden = !text;
+  n.textContent = text || "";
+  n.className = "note" + (isErr ? " err" : "");
+}
+
+$("classifyForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const question = $("classifyInput").value.trim();
+  if (!question) return;
+  const btn = e.submitter; btn.disabled = true;
+  note("classifyNote", "Classifying…");
+  try {
+    const t = await api("/classify", { question });
+    const out = $("classifyOut");
+    out.replaceChildren();
+    const pill = (label, value, bg) => {
+      const p = el("div", "pill");
+      if (bg) p.style.background = bg;
+      p.append(el("small", "", label), document.createTextNode(value));
+      return p;
+    };
+    out.append(
+      pill("Category", t.category, "var(--lime-soft)"),
+      pill("Priority", t.priority, PRIORITY[t.priority]),
+      pill("Team", t.department),
+    );
+    recordCategory(t.category);
+    note("classifyNote", "");
+  } catch (err) {
+    note("classifyNote", err.message, true);
+  } finally { btn.disabled = false; }
+});
+
+/* ---------- Human review ---------- */
+function newThreadId() {
+  return crypto.randomUUID ? crypto.randomUUID() : "t-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+}
+
+function addTicket(question, data) {
+  const card = el("div", "ticket");
+  card.append(el("q", "", question));
+  const info = el("p");
+  card.append(info);
+  if (data.status !== "waiting_for_review") {
+    card.classList.add("done");
+    info.textContent = (data.category ? "[" + data.category + "] " : "") + (data.response || "Completed.");
+    $("queue").prepend(card);
+    return;
+  }
+  stats.pending++; renderStats();
+  const prompt = data.interrupt && data.interrupt[0] && data.interrupt[0].ask;
+  info.textContent = prompt || "Approve escalation to billing?";
+  const row = el("div", "row");
+  const yes = el("button", "btn lime");
+  yes.append(icon("check"), "Approve");
+  const no = el("button", "btn line");
+  no.append(icon("x"), "Close request");
+  const decide = async (decision) => {
+    yes.disabled = no.disabled = true;
+    try {
+      const r = await api("/review/decision", { thread_id: data.thread_id, decision });
+      row.remove();
+      info.textContent = r.response || "Completed.";
+      card.classList.add(decision === "yes" ? "done" : "closed");
+      stats.pending--; renderStats();
+    } catch (err) {
+      info.textContent = err.message;
+      yes.disabled = no.disabled = false;
+    }
+  };
+  yes.onclick = () => decide("yes");
+  no.onclick = () => decide("no");
+  row.append(yes, no);
+  card.append(row);
+  $("queue").prepend(card);
+}
+
+$("reviewForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const question = $("reviewInput").value.trim();
+  if (!question) return;
+  const btn = e.submitter; btn.disabled = true;
+  note("reviewNote", "Submitting…");
+  try {
+    const data = await api("/review/start", { question, thread_id: newThreadId() });
+    recordCategory(data.status === "waiting_for_review" ? "billing" : data.category);
+    addTicket(question, data);
+    $("reviewInput").value = "";
+    note("reviewNote", "");
+  } catch (err) {
+    note("reviewNote", err.message, true);
+  } finally { btn.disabled = false; }
+});
+
+/* ---------- Health and date ---------- */
+const dateText = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+async function checkHealth() {
+  let ok = false;
+  try { ok = (await fetch("/health")).ok; } catch (_) {}
+  $("status").classList.toggle("down", !ok);
+  $("heroDot").parentElement.classList.toggle("down", !ok);
+  $("statusText").textContent = ok ? "API online" : "API unreachable";
+  $("today").textContent = dateText + " · " + (ok ? "Assistant is live" : "Assistant is offline");
+}
+
+$("today").textContent = dateText;
+setMode("agent");
+renderStats();
+renderBars();
+checkHealth();
+setInterval(checkHealth, 30000);
+</script>
+</body>
+</html>
