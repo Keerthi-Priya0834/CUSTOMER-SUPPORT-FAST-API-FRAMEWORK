@@ -1,4 +1,4 @@
-# Customer Support AI Analytics
+# Customer Support Fast API Framework
 
 An AI-powered customer support analytics system built using **FastAPI, LangChain, Groq LLM, Pandas, and Streamlit**. The application enables users to analyze customer support tickets through natural-language queries, generate data-driven insights, and identify unusual patterns using rule-based anomaly detection.
 
