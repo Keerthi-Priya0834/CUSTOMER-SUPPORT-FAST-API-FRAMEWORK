@@ -127,7 +127,6 @@ streamlit run streamlit_app.py
 |---|---|
 | FastAPI | Provides REST API services |
 | Swagger UI | Allows interactive API testing |
-| Streamlit | Provides the user-facing analytics interface |
 | Groq LLM | Understands natural-language questions |
 | Pandas Engine | Executes actual analytical computations |
 
